@@ -1,0 +1,49 @@
+/* Your classes start with versions: so they never touch the panel's. The colours are the panel's, so every theme fits. */
+@import 'tailwindcss/theme.css' layer(theme) prefix(versions);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(versions);
+@import '@pterodactyl/sdk/theme.css';
+@source './**/*.{ts,tsx}';
+
+/* A press and a choice answer with a short movement. It can be interrupted, and stays away when somebody wants less motion. */
+.versions-choice { transition: border-color 140ms, transform 140ms; }
+.versions-choice:has(:checked) { box-shadow: inset 0 0 0 1px var(--primary); }
+.versions-choice:active { transform: scale(0.985); }
+.versions-link { min-height: 40px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: underline; text-decoration-color: var(--muted-foreground); text-underline-offset: 3px; }
+.versions-link:hover { text-decoration-color: currentColor; }
+.versions-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+.versions-dot { background: var(--muted-foreground); transition: opacity 180ms, transform 180ms; }
+.versions-dot-later { opacity: 0.4; }
+.versions-dot-done { background: var(--success); }
+.versions-dot-failed { background: var(--destructive); }
+.versions-dot-now { background: var(--primary); transform: scale(1.35); }
+@media (prefers-reduced-motion: reduce) {
+    .versions-choice, .versions-dot { transition: none; }
+    .versions-choice:active { transform: none; }
+}
+
+/* The panel's quiet colour is hard to read on its cards. Mixed with the colour of the text it reaches 4.5 to 1, dark and light.
+   Every part of a dialog has data-ui='dialog', so its root is named: otherwise the colour is lost in the parts inside. */
+.versions-root, [data-ui='dialog'][data-part='root']:has(.versions-dialog) { --versions-quiet: color-mix(in oklab, var(--muted-foreground) 25%, var(--foreground)); }
+.versions-root > *, [data-ui='dialog'][data-part='root']:has(.versions-dialog) > * { --muted-foreground: var(--versions-quiet); --color-muted-foreground: var(--versions-quiet); }
+:is(.versions-root, .versions-dialog) :is(.versions\:text-muted-foreground, [data-part='description']) { color: var(--versions-quiet); }
+
+/* A finger reaches a switch as easily as a button. */
+:is(.versions-root, .versions-dialog) [role='switch'] { position: relative; }
+:is(.versions-root, .versions-dialog) [role='switch']::after { content: ''; position: absolute; inset: -8px; }
+
+/* Words as they are written: the panel sets its buttons, labels and card titles in capitals. */
+.versions-root :is(button, a, label, h2, h3, [data-part], legend),
+[data-ui='dialog']:has(.versions-dialog) :is(button, label, [data-part]) { text-transform: none !important; letter-spacing: normal !important; }
+
+/* The close sign stands by itself, without a tile. */
+[data-ui='dialog']:has(.versions-dialog) [data-part='close'] button {
+    min-width: 2.5rem; min-height: 2.5rem; border-color: transparent !important; background: none !important; box-shadow: none !important; color: var(--muted-foreground); transition: color 140ms;
+}
+[data-ui='dialog']:has(.versions-dialog) [data-part='close'] button:hover { color: var(--foreground); }
+
+/* The panel lays its dialogs and fields out from left to right. Around Arabic words they run the other way. */
+[data-ui='dialog']:has(.versions-dialog[dir='rtl']), .versions-root[dir='rtl'] { direction: rtl; text-align: right; }
+[data-ui='dialog']:has(.versions-dialog[dir='rtl']) :is([data-part='content'], [data-part='heading'], [data-part='title'], .versions-dialog) { text-align: right; }
+[data-ui='dialog']:has(.versions-dialog[dir='rtl']) [data-part='close'] { right: auto; left: 0; }
+.versions-root[dir='rtl'] [data-ui='select'][data-part='trigger'] { right: auto; left: 0; }
+.versions-root[dir='rtl'] [data-ui='select'][data-part='input'] { padding-inline: 0.75rem 2.5rem; }

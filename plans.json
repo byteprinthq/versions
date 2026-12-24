@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "games": [
+    "minecraft-java",
+    "minecraft-proxy"
+  ],
+  "closing": "stays",
+  "limits": {
+    "software": {
+      "type": "choices",
+      "of": [
+        "paper",
+        "purpur",
+        "folia",
+        "vanilla",
+        "fabric",
+        "quilt",
+        "neoforge",
+        "forge",
+        "mohist",
+        "velocity",
+        "waterfall"
+      ],
+      "default": [
+        "paper",
+        "purpur",
+        "folia",
+        "vanilla",
+        "fabric",
+        "quilt",
+        "neoforge",
+        "forge",
+        "mohist",
+        "velocity",
+        "waterfall"
+      ]
+    },
+    "experimental": {
+      "type": "switch",
+      "default": true
+    }
+  }
+}

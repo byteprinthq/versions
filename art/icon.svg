@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A jar with three layers: every version is kept below the next one. -->
+  <defs><clipPath id="in"><path d="M160 134h192c18 0 24 8 26 20 6 24 58 40 58 88v170a68 68 0 0 1-68 68H144a68 68 0 0 1-68-68V238c0-48 52-64 58-88 2-12 8-20 26-20Z"/></clipPath></defs>
+  <g clip-path="url(#in)">
+    <path fill="#FFE9C2" d="M60 120h400v370H60z"/>
+    <path fill="#FFB84D" d="M60 270c50-34 84-34 132-8s88 26 132 0 90-24 136 6v230H60z"/>
+    <path fill="#0F8A7E" d="M60 382c48 30 92 28 136 2s86-26 132 2 86 26 132-6v120H60z"/>
+  </g>
+  <rect x="104" y="36" width="304" height="84" rx="30" fill="#0F8A7E"/>
+</svg>
