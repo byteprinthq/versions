@@ -2,6 +2,8 @@
 
 Change the software and the version of a Minecraft server in a few clicks, and go back if it goes wrong.
 
+Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+
 ![The Versions page: what the server runs now and the software it can change to](art/page.webp)
 
 ## What you get
@@ -176,11 +178,14 @@ table goes with the extension. Servers go on with what they run.
 
 `tests/units.php`, `tests/sources.php` and `tests/ask.php` run inside a panel; the first lines say how.
 
-By Zrzur.
+## Made by Zrzur
+
+This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
 
-[PolyForm Perimeter 1.0.0](LICENSE). Copyright (c) 2026 Zrzur. In plain words (the licence itself is what counts):
+[PolyForm Perimeter 1.0.0](LICENSE). Copyright (c) 2026 [Zrzur](https://zrzur.com). In plain words (the licence itself is what counts):
 
 - You may use it for free, also on a panel you earn money with.
 - You may read the code, change it for yourself, and send changes back.
