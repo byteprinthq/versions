@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- A jar with three layers: every version is kept below the next one. -->
-  <defs><clipPath id="in"><path d="M160 134h192c18 0 24 8 26 20 6 24 58 40 58 88v170a68 68 0 0 1-68 68H144a68 68 0 0 1-68-68V238c0-48 52-64 58-88 2-12 8-20 26-20Z"/></clipPath></defs>
-  <g clip-path="url(#in)">
-    <path fill="#FFE9C2" d="M60 120h400v370H60z"/>
-    <path fill="#FFB84D" d="M60 270c50-34 84-34 132-8s88 26 132 0 90-24 136 6v230H60z"/>
-    <path fill="#0F8A7E" d="M60 382c48 30 92 28 136 2s86-26 132 2 86 26 132-6v120H60z"/>
-  </g>
-  <rect x="104" y="36" width="304" height="84" rx="30" fill="#0F8A7E"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none"><path d="M22.4 88A48 48 0 0 1 88 22.4" stroke="#8E87E0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M99 28.5L93.5 13L83 31.5Z" fill="#8E87E0" stroke="#8E87E0" stroke-width="5" stroke-linejoin="round"/><g transform="rotate(180 64 64)"><path d="M22.4 88A48 48 0 0 1 88 22.4" stroke="#8E87E0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M99 28.5L93.5 13L83 31.5Z" fill="#8E87E0" stroke="#8E87E0" stroke-width="5" stroke-linejoin="round"/></g><path d="M64 41L83 51.5L64 62L45 51.5Z" fill="#FFD8AE" stroke="#FFD8AE" stroke-width="5" stroke-linejoin="round"/><path d="M42.5 57.5L61 67.5V88L42.5 78Z" fill="#F2AB62" stroke="#F2AB62" stroke-width="5" stroke-linejoin="round"/><path d="M85.5 57.5L67 67.5V88L85.5 78Z" fill="#D98B3F" stroke="#D98B3F" stroke-width="5" stroke-linejoin="round"/></svg>
