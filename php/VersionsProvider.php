@@ -47,7 +47,10 @@ final class VersionsProvider extends ExtensionProvider
                 ->label('Keep the lists for (hours)')->help('So long a list is used before its source is asked again. When a source does not answer, the last list stays in use.'),
         ]));
         $this->registerFields(Egg::class, EggFields::class);
-        $this->registerApiRoutes();
+        // Only for our own addresses: routes nobody asks for make every page of the panel slower.
+        if (OwnRoutes::needed($this->id())) {
+            $this->registerApiRoutes();
+        }
         // The panel takes away the files and the settings. Tables are ours to take, while the migrations are still here. What lies on a
         // server must not be forgotten with them: the owner is told first, with the one command.
         Event::listen(ExtensionRemoving::class, function (ExtensionRemoving $event): void {

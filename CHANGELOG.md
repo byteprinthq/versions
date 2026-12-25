@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Every page of the panel starts faster: the addresses of Versions are only read when somebody asks for them
+- The settings stand in the language of the reader on the page Byteprint, in all seven languages
+
 ## 1.0.3
 
 - Right after a start or a stop the summary says what the server does now. Before, the panel's memory of up to 20 seconds counted, so the right to stop it was not asked for and the server stayed off afterwards
