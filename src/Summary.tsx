@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Checkbox, Dialog, Spinner, Switch, bytesToString } from '@pterodactyl/sdk';
 import { api, stopOf, type Plan, type Wish } from './api';
+import { mark } from './mark';
 import { Trouble } from './Page';
 import { about, first, listed, named, useWords } from './words';
 
@@ -46,7 +47,7 @@ export function Summary({ wish, server, backup, onClose, onStarted }: Props) {
 
     return (
         <Dialog open onClose={start.isPending ? () => undefined : onClose} title={title}>
-            <div dir={dir} className='versions-dialog'>
+            <div ref={mark} dir={dir} className='versions-dialog'>
                 {plan.error ? (
                     <Trouble text={problem(plan.error)} again={() => void plan.refetch()} />
                 ) : !data ? (

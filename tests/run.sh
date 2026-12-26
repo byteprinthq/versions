@@ -51,8 +51,9 @@ if wanted world && setup; then part world 600 "world.php 'versions run minecraft
 if docker exec "$box" timeout 30 curl -fsS -o /dev/null https://api.papermc.io/v2/projects/paper 2>/dev/null || docker exec "$box" timeout 30 curl -fsSI -o /dev/null https://fill.papermc.io/v3/projects/paper 2>/dev/null; then
     part sources 600 sources.php
     if wanted ask && setup; then part ask 900 "ask.php 'versions run minecraft'"; fi
+    if wanted interface && setup; then part interface 300 "interface.php 'versions run minecraft'"; fi
 else
-    skip sources 'the sources of the software are not reachable from the panel'; skip ask 'the sources of the software are not reachable from the panel'
+    skip sources 'the sources of the software are not reachable from the panel'; skip ask 'the sources of the software are not reachable from the panel'; skip interface 'the sources of the software are not reachable from the panel'
 fi
 
 # A refusal or a service being down is never written down as this extension having failed (RULES-FOR-AGENTS).

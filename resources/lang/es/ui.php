@@ -221,6 +221,7 @@ return [
         'settings_reinstall' => 'reinstalar el servidor',
         'control_stop' => 'detener el servidor',
         'control_start' => 'arrancar el servidor',
+        'versions_change' => 'cambiar el software y la versión (Versions)',
     ],
     'history' => [
         'title' => 'Qué se ha cambiado',
@@ -242,4 +243,19 @@ return [
         'target_help' => 'Cuando alguien cambia a este software y su egg no sirve, el servidor pasa aquí. Quilt, NeoForge y Forge necesitan un egg con su instalador.',
     ],
     'removing_kept' => 'Versiones todavía guarda programas anteriores en tus servidores. Ejecuta "php artisan versions:forget" para borrarlos y vuelve a quitar Versiones.',
+    'kept' => [
+        'cancel' => 'Cancelar',
+        'title' => 'Mundos guardados',
+        'text' => 'Mundos que un cambio apartó. El servidor no los carga, pero ocupan espacio en disco hasta que los borres.',
+        'total' => 'En total: :size.',
+        'total_least' => 'En total, al menos :size.',
+        'unknown' => 'Tamaño aún sin contar',
+        'before' => 'de antes de un cambio',
+        'after' => 'jugado hasta la vuelta atrás',
+        'delete' => 'Borrar',
+        'ask' => '¿Borrar :name?',
+        'ask_text' => 'El mundo de esta carpeta se borra para siempre.',
+        'ask_size' => 'El mundo de esta carpeta se borra para siempre: :size.',
+        'ask_needed' => 'La vuelta atrás aún lo necesita. Sin él, solo vuelve el software, no este mundo.',
+    ],
 ];

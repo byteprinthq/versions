@@ -19,7 +19,7 @@ final class ServerFiles
         $this->files = Daemon::server($server)->files();
     }
 
-    /** @return array<string, array{size: int, changed: string}> name => facts; empty when the folder is not there */
+    /** @return array<string, array{size: int, changed: string, link: bool}> name => facts; empty when the folder is not there */
     public function in(string $folder): array
     {
         // Whether a folder is there, the folder above says: asked for a missing one, the node writes an error into its log.
@@ -29,7 +29,7 @@ final class ServerFiles
         }
         $all = [];
         Listing::each($this->server, '/'.$path, function (array $file) use (&$all): void {
-            $all[$file['name']] = ['size' => (int) ($file['size'] ?? 0), 'changed' => (string) ($file['modified'] ?? '')];
+            $all[$file['name']] = ['size' => (int) ($file['size'] ?? 0), 'changed' => (string) ($file['modified'] ?? ''), 'link' => (bool) ($file['symlink'] ?? false)];
         });
 
         return $all;
@@ -60,15 +60,15 @@ final class ServerFiles
         $this->files->renameFiles('/', [['from' => $from, 'to' => $to]]);
     }
 
-    /** @return string the name of the archive, made in the main folder. The node answers when it is done. */
-    public function compress(string $name): string
+    /** @return string the name of the archive, made in the folder it packs from. The node answers when it is done. */
+    public function compress(string $name, string $in = '/'): string
     {
-        return (string) $this->files->compressFiles('/', [$name])['name'];
+        return (string) $this->files->compressFiles($in, [$name])['name'];
     }
 
-    public function decompress(string $archive): void
+    public function decompress(string $archive, string $in = '/'): void
     {
-        $this->files->decompressFile('/', $archive);
+        $this->files->decompressFile($in, $archive);
     }
 
     public function remove(string ...$paths): void

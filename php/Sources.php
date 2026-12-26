@@ -29,6 +29,10 @@ final class Sources
 
     private const string MOJANG = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 
+    private const string NEOFORGE = 'https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml';
+
+    private const string FORGE = 'https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml';
+
     private const int BUILDS = 60;
 
     public function __construct(private readonly Shelf $shelf) {}
@@ -115,8 +119,48 @@ final class Sources
                 return $software === 'purpur' ? $this->purpurBuild($version, $id)['build'] : $build;
             }
         }
+        // The list shows the newest ones. A pack names exactly the one it was made with, and its makers still have it.
+        if (in_array($id, $this->every($software, $version), true)) {
+            return ['id' => $id, 'at' => null, 'channel' => preg_match('/alpha|beta/i', $id) ? 'beta' : 'stable', 'changes' => []];
+        }
 
         throw new Refused('gone');
+    }
+
+    /** Every build of a mod loader for a version, also those that are too old for the list. @return list<string> */
+    private function every(string $software, string $version): array
+    {
+        return match ($software) {
+            'fabric' => $this->shelf->get('fabric.every', fn (): array => array_map(strval(...), array_column(Outside::json(self::FABRIC.'loader'), 'version'))),
+            'forge' => array_values(array_filter($this->shelf->get('forge.every', fn (): array => self::listed(self::FORGE)), fn (string $id): bool => str_starts_with($id, "$version-"))),
+            'neoforge' => array_values(array_filter($this->shelf->get('neoforge.every', fn (): array => self::listed(self::NEOFORGE)), fn (string $id): bool => self::neoforgeGame($id) === $version)),
+            default => [],
+        };
+    }
+
+    /** @return list<string> */
+    private static function listed(string $url): array
+    {
+        preg_match_all('~<version>([^<]+)</version>~', Outside::read($url), $found);
+
+        return $found[1];
+    }
+
+    /** The build for somebody who wants at least $want: that one if it can be had, otherwise a newer one of the same game version. Null: the one to recommend. */
+    public function fitting(string $software, string $version, ?string $want): string
+    {
+        $known = $this->builds($software, $version);
+        $best = array_find($known, fn (array $build): bool => $build['channel'] === 'stable') ?? $known[0] ?? throw new Refused('gone');
+        if ($want === null || $want === '' || $software === 'quilt') {
+            return $best['id'];
+        }
+        $want = $software === 'forge' && ! str_starts_with($want, "$version-") ? "$version-$want" : $want;
+        if (in_array($want, [...array_column($known, 'id'), ...$this->every($software, $version)], true)) {
+            return $want;
+        }
+        throw_if(version_compare($best['id'], $want) < 0, Refused::class, 'gone');
+
+        return $best['id'];
     }
 
     /** @return array{url: string, name: string, size: int|null, algo: string|null, hash: string|null, push: bool} */
@@ -391,9 +435,8 @@ final class Sources
     private function neoforge(): array
     {
         return $this->shelf->get('neoforge', function (): array {
-            preg_match_all('~<version>([^<]+)</version>~', Outside::read('https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml'), $found);
             $all = [];
-            foreach (array_reverse($found[1]) as $id) {
+            foreach (array_reverse(self::listed(self::NEOFORGE)) as $id) {
                 $version = self::neoforgeGame($id);
                 if ($version !== null && count($all[$version] ?? []) < self::BUILDS) {
                     $all[$version][] = ['id' => $id, 'at' => null, 'channel' => str_contains($id, '-') ? 'beta' : 'stable', 'changes' => []];

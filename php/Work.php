@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Versions;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Cache;
@@ -74,10 +76,26 @@ final class Work implements ShouldQueue
         dispatch($job);
     }
 
-    /** Every minute: a change whose step got lost, because the worker was restarted, goes on. */
+    /** Changes whose step got lost, because the worker was restarted. */
+    private static function lost(): Builder
+    {
+        return Change::query()->where('status', 'running')->where('updated_at', '<', now()->subMinutes(6));
+    }
+
+    /** One small question every minute, so that nothing runs where nothing waits. False while the table is missing. */
+    public static function waits(): bool
+    {
+        try {
+            return self::lost()->exists();
+        } catch (QueryException) {
+            return false;
+        }
+    }
+
+    /** They go on. */
     public static function wake(): void
     {
-        foreach (Change::query()->where('status', 'running')->where('updated_at', '<', now()->subMinutes(6))->get() as $change) {
+        foreach (self::lost()->get() as $change) {
             $change->tick++;
             $change->updated_at = now();
             $change->save();

@@ -221,6 +221,7 @@ return [
         'settings_reinstall' => 'Server neu installieren',
         'control_stop' => 'Server stoppen',
         'control_start' => 'Server starten',
+        'versions_change' => 'Software und Version ändern (Versions)',
     ],
     'history' => [
         'title' => 'Was geändert wurde',
@@ -242,4 +243,19 @@ return [
         'target_help' => 'Wechselt jemand zu dieser Software und passt sein Egg nicht, zieht der Server hierher um. Quilt, NeoForge und Forge brauchen ein Egg mit ihrem Installer.',
     ],
     'removing_kept' => 'Versionen bewahrt auf deinen Servern noch ältere Software auf. Führe "php artisan versions:forget" aus, um sie zu löschen, und entferne Versionen dann erneut.',
+    'kept' => [
+        'cancel' => 'Abbrechen',
+        'title' => 'Aufgehobene Welten',
+        'text' => 'Welten, die bei einer Änderung beiseitegelegt wurden. Der Server lädt sie nicht, aber sie belegen Speicherplatz, bis du sie löschst.',
+        'total' => 'Zusammen: :size.',
+        'total_least' => 'Zusammen mindestens :size.',
+        'unknown' => 'Größe noch nicht gezählt',
+        'before' => 'von vor einer Änderung',
+        'after' => 'gespielt bis zum Weg zurück',
+        'delete' => 'Löschen',
+        'ask' => ':name löschen?',
+        'ask_text' => 'Die Welt in diesem Ordner wird endgültig gelöscht.',
+        'ask_size' => 'Die Welt in diesem Ordner wird endgültig gelöscht: :size.',
+        'ask_needed' => 'Der Weg zurück braucht sie noch. Ohne sie bringt er nur die Software zurück, nicht diese Welt.',
+    ],
 ];

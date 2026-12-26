@@ -70,7 +70,8 @@ final class Running
         $root = $files->in('/');
         $jar = $this->eggs->jar($server->startup, $server->egg, $server);
         if (isset($root[self::ARGUMENTS]) && str_contains($server->startup, self::ARGUMENTS)) {
-            $found = self::arguments($files->text(self::ARGUMENTS));
+            // Many eggs make a link of it, and the node reads no links: then the folder of the loader says it.
+            $found = $root[self::ARGUMENTS]['link'] ? self::loader($files) : self::arguments($files->text(self::ARGUMENTS));
             if ($found !== null) {
                 return [['state' => 'known', 'jar' => null, 'sha' => null] + $found, '', $root];
             }
@@ -90,6 +91,22 @@ final class Running
     public static function read(string $path): array
     {
         return Jar::read($path) + ['sha' => hash_file('sha256', $path)];
+    }
+
+    /** The loader whose folder is the newest: an installer leaves the folders of earlier builds. @return array{software: string|null, name: string|null, version: string|null, build: string|null}|null */
+    public static function loader(ServerFiles $files): ?array
+    {
+        $newest = null;
+        foreach (['net/neoforged/neoforge', 'net/minecraftforge/forge', 'net/neoforged/forge'] as $folder) {
+            foreach ($files->in("libraries/$folder") as $build => $facts) {
+                $at = strtotime($facts['changed']) ?: 0;
+                if (($newest === null || $at > $newest[0]) && ($found = self::arguments("$folder/$build/")) !== null) {
+                    $newest = [$at, $found];
+                }
+            }
+        }
+
+        return $newest[1] ?? null;
     }
 
     /** @return array{software: string|null, name: string|null, version: string|null, build: string|null}|null */

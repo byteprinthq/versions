@@ -218,6 +218,7 @@ return [
         'settings_reinstall' => '重新安装服务器',
         'control_stop' => '停止服务器',
         'control_start' => '启动服务器',
+        'versions_change' => '更换软件和版本（Versions）',
     ],
     'history' => [
         'title' => '更改记录',
@@ -239,4 +240,19 @@ return [
         'target_help' => '当有人更换为此软件而其 egg 不适用时，服务器会改用这里。Quilt、NeoForge 和 Forge 需要带有其安装程序的 egg。',
     ],
     'removing_kept' => '“版本”在你的服务器上仍保存着旧的服务端软件。运行 "php artisan versions:forget" 删除它们，然后重新移除。',
+    'kept' => [
+        'cancel' => '取消',
+        'title' => '保留的世界',
+        'text' => '更改时移到一旁的世界。服务器不会加载它们，但在你删除之前会占用磁盘空间。',
+        'total' => '共 :size。',
+        'total_least' => '至少共 :size。',
+        'unknown' => '大小尚未统计',
+        'before' => '更改之前的世界',
+        'after' => '返回之前游玩的世界',
+        'delete' => '删除',
+        'ask' => '删除 :name？',
+        'ask_text' => '此文件夹中的世界将被永久删除。',
+        'ask_size' => '此文件夹中的世界将被永久删除：:size。',
+        'ask_needed' => '返回时仍需要它。没有它，返回只会恢复服务端软件，不会恢复这个世界。',
+    ],
 ];

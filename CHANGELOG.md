@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+- Other extensions can ask for a change of software, with the rights of the person checked here. Market uses it for modpacks that need Fabric, Quilt, NeoForge or Forge
+- The Nether and the End of an older Paper come along to Vanilla, Fabric, Quilt, NeoForge and Forge. Before, both began anew. The old folders stay as they are
+- From Paper to Quilt: the libraries of the old software go aside first. Before, Quilt's installer could not place its own and the server did not start
+- The page shows the worlds that changes have put aside, how large they are, and deletes the ones you no longer want
+- The page asks the database much less on panels with many eggs
+- Nothing runs every minute any more where no change is waiting
+- While another extension is in the middle of such work, nobody else changes the software of that server
+- The game version of a world is read from the world itself, so a world of a newer version is never opened by an older one, also when the server file says something else
+- NeoForge and Forge are also recognised when their egg only makes a link to the start file, which the node does not read
+- A server that was never started has no world yet, so nothing warns of one that is too new when another extension asks
+- Pages of the panel answer sooner on slower computers: the look of our dialogs no longer makes the browser work out the whole page again after every small change, also while no dialog is open
+
 ## 1.0.4
 
 - Every page of the panel starts faster: the addresses of Versions are only read when somebody asks for them

@@ -157,6 +157,10 @@ $see('older is refused, not only hidden', '404 {"stop":"gone"}', $ask($admin, 'P
 $see('switched off software is refused', '404 {"stop":"gone"}', $ask($admin, 'POST', '/plan', ['software' => 'purpur', 'version' => $version, 'build' => '1']));
 $own(['oldest' => '', 'snapshots' => true, 'software' => Versions\Software::ids()]);
 
+// Not once for every egg and every software: a panel may have a hundred eggs.
+DB::flushQueryLog(); DB::enableQueryLog(); $ask($admin, 'GET', '/'); DB::disableQueryLog();
+$fact('eggs are read once', 1, count(array_filter(DB::getQueryLog(), fn (array $one): bool => str_starts_with(str_replace(['`', '"'], '', $one['query']), 'select * from eggs order by'))));
+
 // Start, one at a time, and what is written down.
 $see('start', '200', $ask($admin, 'POST', '/changes', $wish + ['older' => true]));
 $change = Change::runningOn($server);

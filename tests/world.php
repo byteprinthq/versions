@@ -125,11 +125,71 @@ try {
     $made[] = $three = $change('change', ['action' => 'keep', 'name' => 'world']);
     $is('a copy is kept', [$moved($before, "world_before_$three->id"), $before], [$tree("world_before_$three->id"), $tree('world')]);
 
+    // An older Paper: the Nether and the End lie beside the world and go into the copy. The folders themselves are only read.
     $clear();
-    $write(['world/level.dat' => 'old', 'world_nether/DIM-1/region/r.0.0.mca' => 'n', 'world_the_end/DIM1/region/r.0.0.mca' => 'e']);
-    $is('an older Paper: Nether and End stay behind', 'apart', $plan('vanilla', '1.21.4'));
+    $old = ['world/level.dat' => 'old', 'world/region/r.0.0.mca' => 'o', 'world_nether/level.dat' => 'x', 'world_nether/DIM-1/region/r.0.0.mca' => 'n', 'world_nether/DIM-1/data/raids.dat' => 'raid', 'world_the_end/DIM1/region/r.0.0.mca' => 'e'];
+    $write($old);
+    $before = $tree('world') + $tree('world_nether') + $tree('world_the_end');
+    $is('an older Paper: Nether and End are taken along', 'carry', $plan('vanilla', '1.21.4'));
+    $is('and none is said to stay behind', [], $last['apart']);
     $ask('GET', '/software/vanilla/1.21.4');
     $wish = ['software' => 'vanilla', 'version' => '1.21.4', 'build' => $last['builds'][0]['id'], 'older' => true];
+    $ask('POST', '/changes', $wish);
+    $made[] = $asked3 = Change::runningOn($server);
+    $is('the change knows both', ['action' => 'carry', 'name' => 'world', 'join' => [['world_nether', 'DIM-1'], ['world_the_end', 'DIM1']]], $asked3?->data['world'] ?? null);
+    $asked3?->delete();
+    $made[] = $joined = $change('change', $asked3->data['world']);
+    $is('done', ['done', null], [$joined->status, $joined->note]);
+    $now = $tree('world');
+    ksort($now);
+    $is('both are in the copy, nothing else is', ['world/DIM-1/data/raids.dat' => 'raid', 'world/DIM-1/region/r.0.0.mca' => 'n', 'world/DIM1/region/r.0.0.mca' => 'e', 'world/level.dat' => 'old', 'world/region/r.0.0.mca' => 'o'], $now);
+    $is('the ones beside it are as they were', $before, $moved($tree("world_before_$joined->id"), 'world') + $tree('world_nether') + $tree('world_the_end'));
+    $is('no archive stays in them', [], array_values(array_filter([...array_keys($files->in('/')), ...array_keys($files->in('/world')), ...array_keys($files->in('/world_nether'))], fn (string|int $n): bool => str_starts_with((string) $n, 'archive'))));
+    $files->write('world/DIM-1/region/r.0.0.mca', 'played');
+    // To Paper with the world that was played since: Paper takes the dimension out of the world only where none lies beside it.
+    $look = Versions\World::look($files, 'fabric');
+    $is('played since: the ones beside are old', [[], ['world_nether', 'world_the_end'], 'keep'], [$look['join'], $look['stale'], Versions\World::action($look, 'paper', false)]);
+    $made[] = $over = $change('change', ['action' => 'keep', 'name' => 'world', 'stale' => $look['stale']]);
+    $is('they make room and are kept', ['done', ["world", "world_before_$joined->id", "world_before_$over->id", "world_nether_before_$over->id", "world_the_end_before_$over->id"]], [$over->status, $root()]);
+    $is('and what was played goes on', 'played', $files->text('world/DIM-1/region/r.0.0.mca'));
+    $made[] = $home = $change('back', ['action' => 'restore', 'folders' => ["world_before_$over->id" => 'world', "world_nether_before_$over->id" => 'world_nether', "world_the_end_before_$over->id" => 'world_the_end']]);
+    $is('back again', ['n', 'played'], [$files->text('world_nether/DIM-1/region/r.0.0.mca'), $files->text('world/DIM-1/region/r.0.0.mca')]);
+
+    // Broken off in the middle of it, with an archive nobody knows the name of.
+    $clear();
+    $write($old);
+    $made[] = $half = Change::query()->create(['server_id' => $server->id, 'user_id' => $admin->id, 'user_name' => $admin->username, 'kind' => 'change', 'status' => 'running', 'steps' => ['world', 'swap'], 'step' => 'world',
+        'from' => ['software' => 'paper', 'name' => 'Paper', 'jar' => 'server.jar', 'egg_id' => $server->egg_id, 'image' => $server->image, 'startup' => $server->startup, 'variables' => []],
+        'to' => ['software' => 'fabric', 'name' => 'Fabric', 'version' => '1.21.4'], 'data' => ['world' => $asked3->data['world'], 'was_running' => false, 'needs' => [], 'packing' => ['in' => 'world_nether', 'there' => []]]]);
+    $files->write('world_nether/archive-2026-12-26T010101Z.tar.gz', 'half');
+    $app->make(Steps::class)->run($half);
+    $is('the first of the two is done, and the half archive is gone', [['world_nether'], false], [$half->data['joined'] ?? null, $files->has('world_nether/archive-2026-12-26T010101Z.tar.gz')]);
+    foreach ([1, 2] as $_) { $app->make(Steps::class)->run($half); }
+    $half->cancel = true;
+    $app->make(Steps::class)->run($half);
+    $half->save();
+    $is('all as before', ['cancelled', $before, ['world', 'world_nether', 'world_the_end']], [$half->status, $tree('world') + $tree('world_nether') + $tree('world_the_end'), $root()]);
+
+    // Paper has both, because the world came from Vanilla once: Paper plays the one beside it.
+    $is('Paper plays the ones beside the world', ['join', 'stale'], (function () use ($write, $files): array {
+        $write(['world/DIM-1/region/r.0.0.mca' => 'left']);
+
+        return array_map(fn (string $now): string => array_find_key(array_slice(Versions\World::look($files, $now), 2, 2), fn (array $x): bool => in_array('world_nether', array_merge([], ...array_map(fn ($y): array => (array) $y, $x)), true)), ['paper', 'fabric']);
+    })());
+
+    // No room for the copy: the world still opens, without these two, and that is said.
+    $clear();
+    $write($old);
+    $files->write('world/big.bin', random_bytes(700_000));
+    $disk = $server->disk;
+    $server->forceFill(['disk' => 1])->save();
+    $is('no room: they stay behind, and it is said', ['apart', ['world_nether', 'world_the_end'], false], [$plan('vanilla', '1.21.4'), $last['apart'], in_array('space', $last['stops'], true)]);
+    $server->forceFill(['disk' => $disk])->save();
+
+    // Folders that hold no dimension the way Paper keeps it are not guessed at.
+    $clear();
+    $write(['world/level.dat' => 'old', 'world_nether/region/r.0.0.mca' => 'n', 'world_the_end/region/r.0.0.mca' => 'e']);
+    $is('of another kind: they stay behind, and it is said', ['apart', ['world_nether', 'world_the_end']], [$plan('vanilla', '1.21.4'), $last['apart']]);
     foreach ([[false, null], [true, ['action' => 'fresh', 'name' => 'world']]] as [$fresh, $want]) {
         $ask('POST', '/changes', $wish + ['fresh' => $fresh]);
         $made[] = $asked4 = Change::runningOn($server);
@@ -140,6 +200,40 @@ try {
     $made[] = $four = $change('change', ['action' => 'fresh', 'name' => 'world']);
     $is('a new world: the old folders only get another name', ["world_before_$four->id", "world_nether_before_$four->id", "world_the_end_before_$four->id"], $root());
     $is('and hold what they held', array_values($before), array_values($tree("world_before_$four->id") + $tree("world_nether_before_$four->id") + $tree("world_the_end_before_$four->id")));
+
+    // The page tells how large they are, and deletes only what a change has put aside.
+    $files->folder('world_backup_1');
+    $files->write('world_backup_1/level.dat', 'mine');
+    $ask('GET', '/kept');
+    $kept = array_column($last['kept'], null, 'name');
+    ksort($kept);
+    $is('kept worlds and their size', ["world_before_$four->id" => 3, "world_nether_before_$four->id" => 1, "world_the_end_before_$four->id" => 1], array_map(fn (array $one): mixed => $one['size'], $kept));
+    foreach (['world', 'world_backup_1', "../world_before_$four->id", "world_before_$four->id/level.dat", 'server.properties'] as $name) {
+        $is("not one of them: $name", 404, $ask('DELETE', '/kept', ['name' => $name]));
+    }
+    $is('without a name', 422, $ask('DELETE', '/kept'));
+    Versions\Versions::hold($server, 'market');
+    $is('not while another extension works here', 409, $ask('DELETE', '/kept', ['name' => "world_nether_before_$four->id"]));
+    Versions\Versions::release($server, 'market');
+    $is('deleted', 200, $ask('DELETE', '/kept', ['name' => "world_nether_before_$four->id"]));
+    $is('and only that one', [false, true, true], [$files->has("world_nether_before_$four->id"), $files->has("world_before_$four->id"), $files->has('world_backup_1')]);
+    $files->remove('world_backup_1');
+
+    // Quilt's installer cannot move its libraries over those of Paper: the whole folder goes aside, and comes back.
+    foreach (['quilt' => [false, false, true], 'forge' => [true, false, true]] as $software => $want) {
+        $files->write('libraries/org/own.jar', 'paper');
+        $files->write('libraries/net/neoforged/one.jar', 'neo');
+        $made[] = $lib = Change::query()->create(['server_id' => $server->id, 'user_id' => $admin->id, 'user_name' => $admin->username, 'kind' => 'change', 'status' => 'running', 'steps' => ['swap', 'install'], 'step' => 'swap',
+            'from' => ['software' => 'paper', 'name' => 'Paper', 'jar' => 'none.jar', 'egg_id' => $server->egg_id, 'image' => $server->image, 'startup' => $server->startup, 'variables' => []],
+            'to' => ['software' => $software, 'name' => $software, 'version' => '1.20.1'], 'data' => ['jar' => false, 'installing' => time(), 'was_running' => false, 'needs' => []]]);
+        $app->make(Steps::class)->run($lib);
+        $is("libraries for $software", ['install', ...$want], [$lib->step, $files->has('libraries/org/own.jar'), $files->has('libraries/net/neoforged/one.jar'), $files->has(".versions/$lib->id/old")]);
+        $files->write('libraries/org/new.jar', 'new');
+        $server->fresh()->forceFill(['status' => 'reinstall_failed'])->save(); // the installer fails
+        $app->make(Steps::class)->run($lib);
+        $is("and back from $software", ['failed', null, 'paper', 'neo', $software !== 'quilt'], [$lib->status, $server->fresh()->status, $files->text('libraries/org/own.jar'), $files->text('libraries/net/neoforged/one.jar'), $files->has('libraries/org/new.jar')]);
+        $files->remove('libraries');
+    }
 
     // Something fails half way: all is as before.
     $clear();

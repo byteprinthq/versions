@@ -12,4 +12,6 @@ Route::post('/plan', [VersionsController::class, 'plan']);
 Route::post('/changes', [VersionsController::class, 'start']);
 Route::get('/back', [VersionsController::class, 'planBack']);
 Route::post('/back', [VersionsController::class, 'back']);
+Route::get('/kept', [VersionsController::class, 'kept']);
+Route::delete('/kept', [VersionsController::class, 'deleteKept']);
 Route::post('/cancel', [VersionsController::class, 'cancel']);

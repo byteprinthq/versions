@@ -20,8 +20,12 @@ final class Plan
         private readonly ReadsServerState $state,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function change(Server $server, User $user, Software $software, string $version, string $build, bool $moveEgg = true): array
+    /**
+     * @param  'along'|'fresh'|null  $wish  what somebody else than our own page wants for the world: along keeps it as it is now and gives the new
+     *                                      software a copy, always; fresh puts it aside. Null: only what the software makes necessary.
+     * @return array<string, mixed>
+     */
+    public function change(Server $server, User $user, Software $software, string $version, string $build, bool $moveEgg = true, ?string $wish = null): array
     {
         throw_unless(in_array($software->id, $this->eggs->allowed($server), true), Refused::class, 'gone');
         $facts = $this->sources->build($software->id, $version, $build);
@@ -67,19 +71,39 @@ final class Plan
             $needs[] = 'settings.reinstall';
         }
 
-        $world = $software->kind === 'game' ? World::action(World::look(new ServerFiles($server)), $software->id, $this->modern($version)) : null;
+        $files = new ServerFiles($server);
+        $seen = $software->kind === 'game' ? World::look($files, $now['software'] ?? null) : ['name' => null, 'layout' => null, 'join' => [], 'stale' => [], 'apart' => []];
+        $world = World::action($seen, $software->id, $this->modern($version));
+        $extras = World::extras($seen, $software->id);
+        $apart = $extras['join'] ?? [] ? [] : $seen['apart'];
+        if ($seen['name'] !== null && $wish !== null) {
+            $world = $wish === 'fresh' ? 'fresh' : (in_array($world, ['carry', 'keep'], true) ? $world : 'keep');
+        }
         $space = null;
         if (in_array($world, ['carry', 'keep'], true)) {
-            $needs[] = 'file.archive';
-            $space = $this->space($server, $live);
-            if ($space['short']) {
-                $stops[] = 'space';
+            $space = $this->space($server, $live, $seen['name'], $extras['join'] ?? []);
+            if ($space['short'] && $wish === null && $seen['layout'] === null && ($extras['join'] ?? []) !== []) {
+                // No room for the copy: the world itself can still be opened, only without these two.
+                [$world, $space, $apart, $extras] = ['apart', null, array_column($extras['join'], 0), []];
+            } else {
+                $needs[] = 'file.archive';
+                $space['short'] && $stops[] = 'space';
             }
         }
 
-        return $this->finish($server, $user, $now, $software, $version, $stops, $needs, $live) + [
+        $held = World::version($files, $seen['name']);
+        $plan = $this->finish($server, $user, $now, $software, $version, $stops, $needs, $live, $held);
+        // A new world cannot be too new for anything, and neither can one that does not exist yet.
+        if ($world === 'fresh' || ($wish !== null && $seen['name'] === null && World::absent($files))) {
+            $plan['worlds'] = 'fine';
+        }
+
+        return $plan + [
             'space' => $space,
             'world' => $world,
+            'extras' => $extras,
+            'apart' => $world === 'fresh' ? [] : $apart,
+            'held' => $held,
             'to' => ['software' => $software->id, 'name' => $software->name, 'version' => $version, 'build' => $build],
             'channel' => $facts['channel'],
             'java' => $java,
@@ -92,8 +116,11 @@ final class Plan
         ];
     }
 
-    /** @return array<string, mixed> */
-    public function back(Server $server, User $user, Change $last): array
+    /**
+     * @param  'fresh'|null  $wish  fresh: a world the older software cannot read is put aside instead of asking
+     * @return array<string, mixed>
+     */
+    public function back(Server $server, User $user, Change $last, ?string $wish = null): array
     {
         $software = Software::find($last->from['software'] ?? null);
         $needs = ['file.create', 'file.update', 'file.delete'];
@@ -114,17 +141,24 @@ final class Plan
                 $folders[$kept] = $name;
             }
         }
-        $world = $folders !== [] ? 'restore' : ($software?->kind === 'game' ? World::action(World::look($files), $software->id, $this->modern($last->from['version'] ?? null)) : null);
+        $seen = World::look($files, $now['software'] ?? null);
+        $world = $folders !== [] ? 'restore' : ($software?->kind === 'game' ? World::action($seen, $software->id, $this->modern($last->from['version'] ?? null)) : null);
+        $extras = World::extras($seen, $software?->id);
         $space = null;
         if (in_array($world, ['carry', 'keep'], true)) {
             $needs[] = 'file.archive';
-            $space = $this->space($server, $this->live($server));
+            $space = $this->space($server, $this->live($server), $seen['name'], $extras['join'] ?? []);
             if ($space['short']) {
                 $stops[] = 'space';
             }
         }
 
-        $plan = $this->finish($server, $user, $now, $software, $last->from['version'] ?? null, $stops, $needs, $this->live($server));
+        $held = $software?->kind === 'game' ? World::version($files, $seen['name']) : null;
+        $plan = $this->finish($server, $user, $now, $software, $last->from['version'] ?? null, $stops, $needs, $this->live($server), $held);
+        if ($wish === 'fresh' && $world !== 'restore' && $plan['worlds'] === 'older') {
+            [$world, $plan['worlds'], $space] = ['fresh', 'fine', null];
+            $plan['stops'] = array_values(array_diff($plan['stops'], ['space']));
+        }
         // The world comes back with the software, so nothing is said or asked about an older version.
         if ($world === 'restore') {
             $plan['worlds'] = 'fine';
@@ -134,6 +168,7 @@ final class Plan
             'space' => $space,
             'world' => $world,
             'folders' => $folders,
+            'extras' => $extras,
             'to' => array_intersect_key($last->from, array_flip(['software', 'name', 'version', 'build'])),
             'saved' => $last->data['backup_name'] ?? null,
         ];
@@ -144,11 +179,12 @@ final class Plan
      * already, so the archive is about as large again.
      *
      * @param  array{running: bool, disk: int}  $live
+     * @param  list<array{string, string}>  $join
      * @return array{size: int|null, need: int|null, free: int|null, short: bool} bytes; free null: the disk has no limit
      */
-    private function space(Server $server, array $live): array
+    private function space(Server $server, array $live, string $name, array $join): array
     {
-        $size = World::size($server, (string) World::look(new ServerFiles($server))['name']);
+        $size = World::size($server, $name, ...array_map(fn (array $one): string => implode('/', $one), $join));
         $free = $server->disk > 0 ? max(0, $server->disk * 1024 * 1024 - $live['disk']) : null;
         $need = $size === null ? null : 2 * $size;
 
@@ -167,9 +203,9 @@ final class Plan
      * @param  array{running: bool, disk: int}  $live
      * @return array<string, mixed>
      */
-    private function finish(Server $server, User $user, array $now, ?Software $software, ?string $version, array $stops, array $needs, array $live): array
+    private function finish(Server $server, User $user, array $now, ?Software $software, ?string $version, array $stops, array $needs, array $live, ?string $held = null): array
     {
-        if ($server->status !== null || $server->transfer !== null || Change::runningOn($server) !== null) {
+        if ($server->status !== null || $server->transfer !== null || Change::runningOn($server) !== null || Held::stops($server)) {
             $stops[] = 'busy';
         }
         if ($live['running']) {
@@ -180,7 +216,7 @@ final class Plan
             'now' => array_intersect_key($now, array_flip(['state', 'software', 'name', 'version', 'build', 'jar'])),
             'sha' => $now['sha'],
             'running' => $live['running'],
-            'worlds' => $this->worlds($now, $software, $version),
+            'worlds' => $this->worlds($now, $software, $version, $held),
             'addons' => $software === null ? [] : $this->addons($server, Software::find($now['software']), $software),
             'backup' => $this->backup($server, $user),
             'stops' => $stops,
@@ -190,16 +226,17 @@ final class Plan
     }
 
     /**
-     * Worlds are carried forward by a newer version and cannot be read by an older one afterwards.
+     * Worlds are carried forward by a newer version and cannot be read by an older one afterwards. The world itself knows best from when it is.
      *
      * @return 'fine'|'newer'|'older'|'unknown'
      */
-    private function worlds(array $now, ?Software $to, ?string $version): string
+    private function worlds(array $now, ?Software $to, ?string $version, ?string $held): string
     {
         if ($to?->kind === 'proxy' || $now['state'] === 'none' || Software::find($now['software'])?->kind === 'proxy') {
             return 'fine';
         }
-        $order = $now['version'] === null || $version === null ? null : $this->sources->compare($version, $now['version']);
+        $from = $held ?? $now['version'];
+        $order = $from === null || $version === null ? null : $this->sources->compare($version, $from);
 
         return match (true) {
             $order === null => 'unknown', $order < 0 => 'older', $order > 0 => 'newer', default => 'fine'

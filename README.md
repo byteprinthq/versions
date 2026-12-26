@@ -94,6 +94,10 @@ You need Pterodactyl v2 and [byp](https://github.com/byteprinthq/byteprint). Wit
 
 With the extension [Plans](https://github.com/byteprinthq/plans) the owner of the panel decides per game and egg where this page is open, which software may be chosen, and whether snapshots, betas and other unfinished builds are offered. This comes on top of the settings below and of the list on the egg: both have to allow it. What runs stays, and the way back is never refused. `tests/plans.php` tries this with a stand-in.
 
+## With other extensions
+
+[Market](https://github.com/byteprinthq/market) uses Versions when a modpack needs other software than the server has. Your own extension can do the same: [docs/for-extensions.md](docs/for-extensions.md).
+
 ## Settings
 
 Admin, Extensions, Versions:
@@ -150,9 +154,12 @@ Fabric is fetched by the panel from `meta.fabricmc.net`. Browsers of visitors as
   these comes after Paper, a copy is arranged for it, as [Paper's guide](https://docs.papermc.io/paper/migration/) says; when Paper comes after them it
   rearranges the world itself. Either way the world as it was stays in `world_before_<number>`, and going back brings it back unchanged. It takes as
   much free space again as the world is large, and twice that while it is made; where the disk of the server has not that much, the summary says so
-  and nothing happens. Versions never deletes these folders: delete them yourself once all is well.
-- **An older Paper keeps the Nether and the End apart** (`world_nether`, `world_the_end`), and the others do not look there. The summary says so
-  before anything happens, and offers a new world with the old folders kept.
+  and nothing happens. Versions never deletes these folders by itself: the page shows how large
+  they are and deletes the ones you no longer want, after a question.
+- **The Nether and the End come along too.** An older Paper keeps them beside the world (`world_nether/DIM-1`, `world_the_end/DIM1`), the others have them
+  inside of it. The copy gets them there; the folders beside it are only read and stay for the way back. When there is no room for such a copy, or the folders are
+  laid out in a way Versions does not know, the overworld opens and the other two start new. The summary says so before anything happens, and offers a new
+  world with the old folders kept.
 - **Worlds do not go back to an older version.** Where the world is not moved as above, the way back brings the old software, not the old worlds. For
   those, restore the backup.
 - A server that does not stop within three minutes is not killed. The change ends and nothing is touched.

@@ -49,11 +49,13 @@ $request = new Illuminate\Http\Request;
 $request->setUserResolver(fn () => $user);
 $eggs = new Eggs;
 $controller = (new ReflectionClass(VersionsController::class))->newInstanceWithoutConstructor();
-(function (): void { $this->sources = new Versions\Sources; $this->eggs = new Versions\Eggs; $this->extensions = app(Pterodactyl\Services\Extensions\ExtensionRepository::class); })->call($controller);
 $says = function (callable $do): string {
     try { $do(); return 'ok'; } catch (Refused $no) { return $no->getMessage(); }
 };
-$offer = fn (string $software, ?string $version = null): string => $says(fn () => (new ReflectionMethod(VersionsController::class, 'offered'))->invoke($controller, $server, $software, $version));
+$begin = (new ReflectionClass(Versions\Begin::class))->newInstanceWithoutConstructor();
+(function (): void { $this->sources = new Versions\Sources; $this->eggs = new Versions\Eggs; })->call($begin);
+(function () use ($begin): void { $this->sources = new Versions\Sources; $this->eggs = new Versions\Eggs; $this->begin = $begin; })->call($controller);
+$offer = fn (string $software, ?string $version = null): string => $says(fn () => $begin->offered($server, $software, $version));
 $builds = fn (): array => array_column($controller->builds($request, $server, 'paper', '1.21')->getData(true)['builds'], 'id');
 $plan = (new ReflectionClass(Plan::class))->newInstanceWithoutConstructor();
 (function () use ($eggs): void { $this->sources = new Versions\Sources; $this->eggs = $eggs; })->call($plan);

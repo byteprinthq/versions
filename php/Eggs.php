@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Versions;
 
+use Illuminate\Support\Collection;
 use Pterodactyl\Models\Egg;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Services\Extensions\ExtensionSettings;
@@ -13,6 +14,21 @@ final class Eggs
 {
     /** Variables that say which software an install script fetches. */
     private const array SIGNS = ['NEOFORGE_VERSION' => 'neoforge', 'FORGE_VERSION' => 'forge', 'FABRIC_VERSION' => 'fabric', 'VELOCITY_VERSION' => 'velocity', 'VANILLA_VERSION' => 'vanilla'];
+
+    /** @var array<int, array{software: list<string>, target: list<string>}>|null */
+    private ?array $fields = null;
+
+    /** @var Collection<int, Egg>|null */
+    private ?Collection $all = null;
+
+    /** For one answer that asks about every software: reads every egg once. Not for longer, because the owner may change one at any time. */
+    public static function once(): self
+    {
+        $eggs = new self;
+        $eggs->fields = [];
+
+        return $eggs;
+    }
 
     /** @return list<string> the software offered to servers with this egg */
     public function offered(Egg $egg): array
@@ -36,10 +52,18 @@ final class Eggs
     /** @return array{software: list<string>, target: list<string>} */
     public function fields(Egg $egg): array
     {
+        if (isset($this->fields[$egg->id])) {
+            return $this->fields[$egg->id];
+        }
         $stored = (new ExtensionSettings('versions'))->fields($egg);
         $list = fn (string $key): array => array_values(array_intersect(Software::ids(), (array) $stored->get($key, [])));
 
-        return ['software' => $list('software'), 'target' => $list('target')];
+        $found = ['software' => $list('software'), 'target' => $list('target')];
+        if ($this->fields !== null) {
+            $this->fields[$egg->id] = $found;
+        }
+
+        return $found;
     }
 
     /** Which software the install script of an egg fetches, as far as its variables and its name tell. */
@@ -106,9 +130,23 @@ final class Eggs
             return null;
         }
 
-        return Egg::query()->with('variables')->orderBy('id')->get()->first(fn (Egg $egg): bool => $egg->id !== $current->id
-            && in_array($software->id, $this->fields($egg)['target'], true)
-            && $this->fits($egg, (string) $egg->startup, $software));
+        return $this->all()->first(fn (Egg $egg): bool => $egg->id !== $current->id
+            && $this->fits($egg, (string) $egg->startup, $software)
+            && in_array($software->id, $this->fields($egg)['target'], true));
+    }
+
+    private function all(): Collection
+    {
+        $all = $this->all ?? Egg::query()->with('variables')->orderBy('id')->get()->toBase();
+        $this->all = $this->fields === null ? null : $all;
+
+        return $all;
+    }
+
+    /** Whether any egg of this panel can run a software, allowed or not. */
+    public function some(Software $software): bool
+    {
+        return $this->all()->contains(fn (Egg $egg): bool => $this->fits($egg, (string) $egg->startup, $software));
     }
 
     /**

@@ -4,6 +4,7 @@ import { Button, Card, PageHeading, PanelLink, ServerContentBlock, Spinner, cn, 
 import { api, type Change, type PageData, type Wish } from './api';
 import { Choose } from './Choose';
 import { History } from './History';
+import { Kept } from './Kept';
 import { Progress } from './Progress';
 import { Summary } from './Summary';
 import { about, first, named, useWords } from './words';
@@ -104,6 +105,7 @@ export default function Page() {
                         )}
                         {!running && <Body data={data} server={server.uuid} current={now.data?.software ?? null} onWish={setWish} />}
                         {data.history.length > 0 && <History all={data.history} />}
+                        {!running && data.history.length > 0 && <Kept server={server.uuid} last={last?.id ?? 0} />}
                     </div>
                 )}
             </div>

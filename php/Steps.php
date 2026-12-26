@@ -31,6 +31,9 @@ final class Steps
     /** What belongs to the software besides its jar. Kept with it, so that the way back is complete. */
     private const array PARTS = [Running::ARGUMENTS, 'libraries/net/minecraftforge', 'libraries/net/neoforged', 'quilt-server-launcher.properties'];
 
+    /** The installer of Quilt moves its own libraries here and stops when a folder of that name is there already, as every Paper has one. */
+    private const string LIBRARIES = 'libraries';
+
     private const int NEXT = 0;
 
     private const int WAIT = 3;
@@ -237,7 +240,11 @@ final class Steps
         $kept = $this->files->in("/$folder/old");
         $source = $change->kind === 'back' ? '.versions/'.$change->data['of'].'/old' : null;
         if (! ($change->data['cleared'] ?? false)) {
-            foreach (array_unique(array_filter([$change->from['jar'], $jar, ...self::PARTS])) as $part) {
+            if (! isset($change->data['whole'])) {
+                $this->remember($change, ['whole' => $source === null ? ($change->to['software'] ?? null) === 'quilt' : $this->files->has("$source/".self::LIBRARIES)]);
+                $change->save();
+            }
+            foreach (array_unique(array_filter([$change->from['jar'], $jar, ...self::parts($change)])) as $part) {
                 $name = str_replace('/', '__', $part);
                 if (! isset($kept[$name]) && $this->files->has($part)) {
                     $this->files->move($part, "$folder/old/$name");
@@ -283,6 +290,14 @@ final class Steps
                 $this->remember($change, ['listened' => ['file' => $file, 'lines' => Listen::changed($old, $new)]]);
             }
         }
+    }
+
+    /** @return list<string> */
+    private static function parts(Change $change): array
+    {
+        $whole = $change->data['whole'] ?? false;
+
+        return $whole ? [self::LIBRARIES, ...array_values(array_filter(self::PARTS, fn (string $part): bool => ! str_starts_with($part, self::LIBRARIES.'/')))] : self::PARTS;
     }
 
     /** Folders are kept under a flat name: libraries__net__neoforged. */
@@ -473,11 +488,49 @@ final class Steps
         } elseif (! ($change->data['copied'] ?? false)) {
             $this->copy($change, $want['name']);
         }
-        if ($want['action'] === 'carry') {
+        if (in_array($want['action'], ['carry', 'keep'], true)) {
+            foreach ($want['stale'] ?? [] as $folder) {
+                $this->shift($change, $folder, "{$folder}_before_{$change->id}");
+            }
+            // Each one in a turn of its own: large ones take minutes.
+            if ($this->join($change, $want['name'], $want['join'] ?? [])) {
+                return self::NEXT;
+            }
+        }
+        if ($want['action'] === 'carry' && $this->files->has("{$want['name']}/".World::INSIDE.'/world_gen_settings.dat')) {
             $this->arrange($want['name']);
         }
 
         return $this->forward($change);
+    }
+
+    /**
+     * Copies one dimension that lies beside the world into the copy of the world. The one beside it is only read.
+     *
+     * @param  list<array{string, string}>  $all
+     * @return bool whether there was one to do
+     */
+    private function join(Change $change, string $name, array $all): bool
+    {
+        [$folder, $dimension] = array_find($all, fn (array $one): bool => ! in_array($one[0], $change->data['joined'] ?? [], true)) ?? [null, null];
+        if ($folder === null) {
+            return false;
+        }
+        if ($this->files->has("$folder/$dimension")) {
+            $archive = $this->pack($change, $dimension, $folder);
+            $this->remember($change, ['joining' => ["$folder/$archive", "$name/$archive"]]);
+            $change->save();
+            if ($this->files->has("$name/$dimension")) {
+                $this->files->remove("$name/$dimension");
+            }
+            $this->files->move("$folder/$archive", "$name/$archive");
+            $this->files->decompress($archive, "/$name");
+            throw_unless($this->files->has("$name/$dimension"), Refused::class, 'world');
+            $this->files->remove("$name/$archive");
+        }
+        $this->remember($change, ['joined' => [...$change->data['joined'] ?? [], $folder], 'joining' => null, 'again' => 0]);
+
+        return true;
     }
 
     private function copy(Change $change, string $name): void
@@ -486,7 +539,7 @@ final class Steps
         if (! in_array([$name, $kept], $change->data['shifted'] ?? [], true)) {
             // Somebody's own folder of that name is not ours to replace.
             throw_if($this->files->has($kept), Refused::class, 'world');
-            $this->remember($change, ['archive' => $this->files->compress($name)]);
+            $this->remember($change, ['archive' => $this->pack($change, $name)]);
             $this->shift($change, $name, $kept);
         }
         // Half a copy from a try before. The whole world is under the other name.
@@ -497,6 +550,33 @@ final class Steps
         $this->remember($change, ['copied' => true]);
         $change->save();
         $this->files->remove($change->data['archive']);
+    }
+
+    /** Packs a folder. A worker that dies while the node packs never learns the name: what is new since then is thrown away before the next try. */
+    private function pack(Change $change, string $name, string $in = ''): string
+    {
+        $this->unpacked($change);
+        $this->remember($change, ['packing' => ['in' => $in, 'there' => $this->archives($in)]]);
+        $change->save();
+        $archive = $this->files->compress($name, "/$in");
+        $this->remember($change, ['packing' => null]);
+
+        return $archive;
+    }
+
+    private function unpacked(Change $change): void
+    {
+        $was = $change->data['packing'] ?? null;
+        $left = $was === null ? [] : array_diff($this->archives($was['in']), $was['there']);
+        if ($left !== []) {
+            $this->files->remove(...array_map(fn (string $one): string => ltrim("{$was['in']}/$one", '/'), array_values($left)));
+        }
+    }
+
+    /** @return list<string> */
+    private function archives(string $in): array
+    {
+        return array_values(array_filter(array_map(strval(...), array_keys($this->files->in("/$in"))), fn (string $name): bool => preg_match('/^archive-.+\.tar\.gz$/', $name) === 1));
     }
 
     private function arrange(string $name): void
@@ -535,6 +615,12 @@ final class Steps
     {
         $moved = $change->data['shifted'] ?? [];
         $want = $change->data['world'] ?? [];
+        $this->unpacked($change);
+        foreach ($change->data['joining'] ?? [] as $archive) {
+            if ($this->files->has($archive)) {
+                $this->files->remove($archive);
+            }
+        }
         // The copy goes, because the whole world is still there under the other name. One that was started on stays, aside.
         if (in_array($want['action'] ?? null, ['carry', 'keep'], true) && $moved !== [] && $this->files->has($want['name']) && $this->files->has($moved[0][1])) {
             isset($change->data['starting']) ? $this->files->move($want['name'], "{$want['name']}_after_{$change->id}") : $this->files->remove($want['name']);
@@ -573,7 +659,7 @@ final class Steps
         $jar = $this->eggs->jar($server->startup, $server->egg, $server);
         $kept = array_map(strval(...), array_keys($this->files->in("/$folder/old")));
         $cleared = $change->data['cleared'] ?? false;
-        foreach (array_unique(array_filter([$jar, $change->from['jar'], ...self::PARTS])) as $part) {
+        foreach (array_unique(array_filter([$jar, $change->from['jar'], ...self::parts($change)])) as $part) {
             $name = str_replace('/', '__', $part);
             // Only what the change itself brought goes away: something old that was never moved stays.
             if (($cleared || in_array($name, $kept, true)) && $this->files->has($part)) {

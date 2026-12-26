@@ -96,6 +96,14 @@ export interface Plan {
     size?: number | null;
 }
 
+/** A world that was put aside. needed: the way back brings it. */
+export interface KeptWorld {
+    name: string;
+    why: 'before' | 'after';
+    size: number | null;
+    needed: boolean;
+}
+
 export interface Wish {
     software: string;
     version: string;
@@ -125,6 +133,8 @@ export const api = {
     start: async (server: string, wish: Wish, yes: Yes) => (await http.post<{ running: Change }>(at(server, '/changes'), { ...wish, ...yes }, { timeout: 60_000 })).data,
     planBack: async (server: string) => (await http.get<Plan>(at(server, '/back'), { timeout: 60_000 })).data,
     back: async (server: string, yes: Yes) => (await http.post<{ running: Change }>(at(server, '/back'), yes, { timeout: 60_000 })).data,
+    kept: async (server: string) => (await http.get<{ kept: KeptWorld[]; may: boolean }>(at(server, '/kept'), { timeout: 60_000 })).data,
+    deleteKept: async (server: string, name: string) => (await http.delete(at(server, '/kept'), { data: { name }, timeout: 60_000 })).data,
     cancel: async (server: string) => (await http.post(at(server, '/cancel'))).data,
 };
 

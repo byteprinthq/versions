@@ -61,6 +61,6 @@ final class VersionsProvider extends ExtensionProvider
             rescue(fn () => $this->app->make('migrator')->reset([$this->extensionPath('database', 'migrations')]));
         });
         $this->registerCommands([ForgetCommand::class]);
-        $this->registerSchedule(fn (Schedule $schedule) => $schedule->call(Work::wake(...))->everyMinute()->name('versions:wake')->withoutOverlapping(5));
+        $this->registerSchedule(fn (Schedule $schedule) => $schedule->call(Work::wake(...))->everyMinute()->when(Work::waits(...))->name('versions:wake')->withoutOverlapping(5));
     }
 }

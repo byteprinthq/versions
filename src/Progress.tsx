@@ -12,7 +12,7 @@ export function Progress({ change, server, canChange, onChange }: { change: Chan
 
     return (
         <Card className='versions-progress' title={title}>
-            <ProgressBar value={change.percent} label={title} />
+            <ProgressBar tone='accent' value={change.percent} label={title} />
             <ol className='versions-steps versions:mt-4 versions:space-y-2'>
                 {change.steps.map((step, index) => (
                     <li key={step} aria-current={index === place ? 'step' : undefined} className={cn('versions:flex versions:items-center versions:gap-3', index > place && 'versions:text-muted-foreground')}>

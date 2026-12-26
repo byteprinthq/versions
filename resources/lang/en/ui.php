@@ -221,6 +221,7 @@ return [
         'settings_reinstall' => 'reinstall the server',
         'control_stop' => 'stop the server',
         'control_start' => 'start the server',
+        'versions_change' => 'change the software and the version (Versions)',
     ],
     'history' => [
         'title' => 'What was changed',
@@ -242,4 +243,19 @@ return [
         'target_help' => 'When somebody changes to this software and their own egg does not fit, the server moves here. Quilt, NeoForge and Forge need an egg with their installer.',
     ],
     'removing_kept' => 'Versions still keeps older software on your servers. Run "php artisan versions:forget" to delete it, then remove Versions again.',
+    'kept' => [
+        'cancel' => 'Cancel',
+        'title' => 'Kept worlds',
+        'text' => 'Worlds that were put aside by a change. The server does not load them, but they take up disk space until you delete them.',
+        'total' => 'Together: :size.',
+        'total_least' => 'Together at least :size.',
+        'unknown' => 'Size not counted yet',
+        'before' => 'from before a change',
+        'after' => 'played until the way back',
+        'delete' => 'Delete',
+        'ask' => 'Delete :name?',
+        'ask_text' => 'The world in this folder is deleted for good.',
+        'ask_size' => 'The world in this folder is deleted for good: :size.',
+        'ask_needed' => 'The way back still needs it. Without it, going back only brings the software, not this world.',
+    ],
 ];
